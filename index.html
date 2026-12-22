@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sasa选题工作台</title>
+<meta name="theme-color" content="#2E8B5B">
+<meta name="description" content="育儿+英语启蒙公众号选题工作台">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sasa工作台">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#F4FAF6; --card:#FFFFFF; --side:#DFEEE3;
+    --ink:#1E3A2A; --muted:#6E8577; --line:#E2ECE4;
+    --green:#2E8B5B; --green-dark:#1F6B43; --green-soft:#E7F5EC; --green-mid:#8FCBAC;
+    --radius:14px; --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px);
+    --font:"方正黑体","FZHeiTi","FounderSimHei","PingFang SC","Hiragino Sans GB","STHeiti","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.65;overflow:hidden;}
+
+  /* ============ 布局骨架 ============ */
+  .sidebar{display:none;}
+  .top{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#2E8B5B,#3A9E6B);color:#fff;padding:calc(13px + var(--st)) 18px 15px;border-radius:0 0 20px 20px;box-shadow:0 3px 12px rgba(46,139,91,.18);}
+  .top .brand{display:flex;align-items:center;gap:10px;}
+  .top .logo{width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;}
+  .top h1{font-size:17px;font-weight:600;letter-spacing:.5px;}
+  .top .sub{font-size:12px;opacity:.85;margin-top:2px;}
+  .main{height:100vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(74px + var(--sb));}
+
+  /* ============ 页面 ============ */
+  .page{display:none;padding:15px;}
+  .page.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;margin-bottom:13px;}
+  .card h3{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .card h3 .more{margin-left:auto;font-size:12px;color:var(--green);font-weight:400;cursor:pointer;}
+
+  /* 首页 */
+  .greet{background:linear-gradient(120deg,#E6F4EA,#F4FAF6);border:1px solid #D3E9D9;border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:12px;}
+  .greet .txt{flex:1;}
+  .greet .txt h2{font-size:17px;font-weight:600;margin-bottom:4px;}
+  .greet .txt p{font-size:12.5px;color:var(--muted);}
+  .greet .boy{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #CFE6D6;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;}
+  .greet .hint{margin-top:9px;font-size:11.5px;color:var(--green-dark);background:#fff;border-radius:20px;padding:4px 11px;display:inline-block;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;cursor:pointer;}
+  .stat .n{font-size:22px;font-weight:600;line-height:1.1;color:var(--ink);}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:3px;}
+  .stat.w .n{color:var(--green);}
+  .todo{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px dashed var(--line);}
+  .todo:last-of-type{border-bottom:none;}
+  .todo input{width:20px;height:20px;flex:none;accent-color:var(--green);}
+  .todo .t{flex:1;font-size:14px;}
+  .todo.done .t{text-decoration:line-through;color:#A8BBB0;}
+  .todo .del{border:none;background:none;color:#B4C4B9;font-size:20px;padding:0 2px;}
+  .addrow{display:flex;gap:8px;margin-top:12px;}
+  .addrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:14px;background:#fff;color:var(--ink);outline:none;font-family:inherit;}
+  .addrow input:focus{border-color:var(--green);}
+  .chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #CFE6D6;border-radius:22px;padding:7px 13px;font-size:12px;margin-bottom:8px;}
+  .chip .tick{width:17px;height:17px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;}
+  .written-list{display:flex;flex-wrap:wrap;gap:8px;}
+  .written-list .chip{margin-bottom:0;}
+
+  /* 按钮 */
+  button{font-family:inherit;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:9px;transition:all .15s;}
+  button:hover{border-color:var(--green);color:var(--green-dark);}
+  button.primary{background:var(--green);color:#fff;border-color:var(--green);}
+  button.primary:hover{background:var(--green-dark);}
+  button.danger{color:#B84B4B;}
+
+  /* 选题 */
+  .filters{display:flex;gap:8px;margin-bottom:13px;overflow-x:auto;padding-bottom:2px;}
+  .filters select{flex:none;border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;background:#fff;color:var(--ink);outline:none;font-family:inherit;}
+  .topic{border-radius:12px;padding:13px 14px;margin-bottom:11px;border-left:5px solid #ddd;}
+  .topic .tt{font-size:14.5px;font-weight:600;line-height:1.5;word-break:break-word;}
+  .topic .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .badge.fit{color:var(--green-dark);border-color:#BFE0C9;background:#EAF7EF;}
+  .badge.check{color:#B58425;border-color:#F0D9A8;background:#FDF6E8;}
+  .badge.unfit{color:#B84B4B;border-color:#EFC1C1;background:#FCEDED;}
+  .badge.focus{color:#E8825A;border-color:#F3CBB8;background:#FDF0EA;}
+  .badge.st{color:var(--green-dark);border-color:#BFE0C9;background:var(--green-soft);}
+  .badge.verified{color:var(--green-dark);border-color:#BFE0C9;background:#EAF7EF;}
+  .badge.needcheck{color:#B58425;border-color:#F0D9A8;background:#FDF6E8;}
+  .topic .src{font-size:11px;color:var(--muted);margin-top:8px;}
+  .topic .angle{font-size:12.5px;color:#4E6B59;line-height:1.7;margin-top:9px;padding:9px 10px;background:rgba(255,255,255,.6);border-radius:8px;}
+  .hl-tag{color:#B84B4B;font-weight:600;}
+  .hl-key{color:#1F6B43;font-weight:600;}
+  .hl-need{color:#C25858;background:#FCEBEB;border-radius:4px;padding:0 3px;font-weight:600;}
+  .hl-num{color:#A33A3A;font-weight:600;}
+  .topic .ops{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .topic .ops button{font-size:12px;padding:5px 12px;}
+
+  /* 素材 */
+  .note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:11px;}
+  .note .text{font-size:14px;white-space:pre-wrap;word-break:break-word;}
+  .note .insight{margin-top:7px;font-size:12.5px;color:var(--green-dark);border-left:2px solid var(--green-mid);padding-left:9px;white-space:pre-wrap;}
+  .note .ts{font-size:11px;color:var(--muted);margin-top:8px;display:block;}
+  textarea,input.txt{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:14px;font-family:inherit;resize:vertical;background:#fff;color:var(--ink);outline:none;}
+  textarea:focus,input.txt:focus{border-color:var(--green);}
+  textarea{min-height:64px;}
+  .field{margin-bottom:10px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+
+  /* 排期/三问/设置 */
+  .week-title{font-size:14px;font-weight:600;margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+  .week-title .cur{font-size:11px;color:#fff;background:#E8825A;border-radius:20px;padding:1px 9px;}
+  .srow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;}
+  .srow .g{font-size:11px;color:var(--muted);margin-right:7px;}
+  .qitem{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .qitem .qt{font-size:13.5px;font-weight:600;margin-bottom:9px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .qrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;padding:4px 0;}
+  .qrow .q{width:17px;height:17px;flex:none;border-radius:4px;border:1px solid #CFDCD3;background:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;}
+  .qrow.on{color:var(--green-dark);}
+  .qrow.on .q{background:var(--green);color:#fff;border-color:var(--green);}
+  .kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--muted);}
+  .kv .v{font-weight:600;}
+  .entry{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px dashed var(--line);font-size:14px;cursor:pointer;}
+  .entry:last-child{border-bottom:none;}
+  .entry .ar{color:var(--muted);}
+  .tip{font-size:12.5px;color:var(--muted);line-height:1.85;}
+  .tip strong{color:var(--ink);}
+  .callout{background:var(--green-soft);border:1px solid #CBE3D2;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:12.5px;color:var(--green-dark);}
+  .callout.warn{background:#FCEDED;border-color:#EFC1C1;color:#8E4242;}
+
+  /* 弹层 */
+  .sheet-mask{position:fixed;inset:0;background:rgba(20,35,26,.4);z-index:40;display:none;align-items:flex-end;justify-content:center;}
+  .sheet-mask.show{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + var(--sb));max-height:86vh;overflow-y:auto;}
+  .sheet h3{font-size:16px;font-weight:600;margin-bottom:14px;}
+  .sheet .foot{display:flex;gap:10px;margin-top:18px;}
+  .sheet .foot button{flex:1;}
+  .toast{position:fixed;bottom:calc(86px + var(--sb));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;white-space:nowrap;}
+  .toast.show{opacity:1;}
+  .empty{text-align:center;color:var(--muted);padding:32px 18px;font-size:13px;}
+
+  /* ============ 底部 Tab（手机） ============ */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--sb);}
+  .tabbar button{flex:1;border:none;background:none;border-radius:0;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;}
+  .tabbar button.active{color:var(--green);}
+  .tabbar .ico{width:22px;height:22px;}
+
+  /* ============ 宽屏：左侧导航 + 宽屏内容 ============ */
+  @media (min-width:900px){
+    body{font-size:14px;}
+    .top{display:none;}
+    .sidebar{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:252px;background:var(--side);border-right:1px solid #CBDFD0;z-index:15;overflow-y:auto;}
+    .brand{padding:22px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;text-align:center;}
+    .brand:hover h1{color:var(--green-dark);}
+    .brand .logo{width:52px;height:52px;border-radius:17px;background:linear-gradient(140deg,#F0FAF3,#DCEFE2);display:flex;align-items:center;justify-content:center;}
+    .brand h1{font-size:15px;font-weight:600;letter-spacing:1px;white-space:nowrap;}
+    .brand .en{font-size:10px;color:var(--muted);font-family:Georgia,serif;font-style:italic;letter-spacing:.5px;}
+    .pmini{margin:2px 16px 16px;padding:12px 13px;background:rgba(255,255,255,.66);border:1px solid #CBE3D2;border-radius:14px;font-size:12px;color:var(--muted);}
+    .pmini .row{display:flex;gap:7px;align-items:center;}
+    .pmini .row b{color:var(--green-dark);}
+    .pmini .row+.row{margin-top:6px;}
+    .pmini button{margin-top:9px;width:100%;font-size:11px;padding:5px;border:1px solid #BEDCCC;color:var(--green-dark);border-radius:8px;}
+    .nav{padding:0 12px 12px;flex:1;}
+    .ngroup{margin-bottom:6px;}
+    .nhead{display:flex;align-items:center;gap:9px;width:100%;border:none;background:none;padding:9px 10px;border-radius:10px;color:var(--ink);font-size:13px;font-weight:600;text-align:left;cursor:pointer;}
+    .nhead:hover{background:rgba(255,255,255,.5);}
+    .nhead .chev{margin-left:auto;color:var(--muted);font-size:11px;}
+    .nitems{overflow:hidden;padding:2px 0 4px;}
+    .ngroup.collapsed .nitems{display:none;}
+    .ngroup.collapsed .chev{transform:rotate(-90deg);}
+    .nitem{display:flex;align-items:center;gap:9px;width:100%;border:none;background:none;padding:8px 10px 8px 22px;border-radius:9px;color:#4E6B59;font-size:13px;text-align:left;cursor:pointer;}
+    .nitem:hover{background:rgba(255,255,255,.5);}
+    .nitem.active{background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(46,139,91,.28);}
+    .nitem .dot{width:5px;height:5px;border-radius:50%;background:#A9CFB6;flex:none;}
+    .nitem.active .dot{background:#fff;}
+    .nitem .cnt{margin-left:auto;font-size:10px;background:rgba(255,255,255,.7);color:var(--green-dark);border-radius:20px;padding:1px 7px;}
+    .nitem.active .cnt{background:rgba(255,255,255,.25);color:#fff;}
+    .sfoot{padding:14px 22px 20px;font-size:11px;color:#6E9A7D;border-top:1px solid #CBDFD0;}
+    .main{margin-left:252px;height:100vh;padding-bottom:50px;}
+    .page{padding:26px 34px 50px;max-width:1240px;margin:0 auto;}
+    .tabbar{display:none;}
+    .stats{grid-template-columns:repeat(6,1fr);}
+    .stat{padding:18px 8px;}
+    .stat .n{font-size:25px;}
+    .stat .l{font-size:11.5px;}
+    .topic{display:flex;gap:16px;align-items:flex-start;}
+    .topic .hleft{flex:0 0 34%;min-width:0;}
+    .topic .hmid{flex:1;min-width:0;}
+    .topic .hops{flex-direction:column;gap:5px;}
+    .topic .angle{margin-top:0;background:transparent;}
+    .greet .boy{width:66px;height:66px;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    .grid2 .card{margin-bottom:0;}
+    .brief-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start;}
+    .brief-col{background:rgba(223,238,227,.45);border:1px solid #D3E5D8;border-radius:14px;padding:12px;}
+    .brief-col h4{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--green-dark);display:flex;align-items:center;gap:6px;}
+    .brief-col .day{font-size:10px;background:var(--green);color:#fff;border-radius:20px;padding:1px 8px;}
+  }
+
+  /* ============ 每周流程新增样式 ============ */
+  .bcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:11px;border-left:5px solid var(--green-mid);}
+  .bcard .bt{font-size:14.5px;font-weight:600;line-height:1.5;word-break:break-word;}
+  .bcard .bmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+  .score-bar{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:var(--muted);}
+  .score-bar .total{background:var(--green);color:#fff;font-weight:600;border-radius:20px;padding:2px 10px;font-size:12px;}
+  .score-bar .tbc{background:#FDF6E8;color:#B58425;border:1px solid #F0D9A8;border-radius:20px;padding:1px 8px;font-size:10px;}
+  .score-detail{font-size:11.5px;color:var(--green-dark);margin-top:6px;background:var(--green-soft);border-radius:8px;padding:6px 9px;line-height:1.6;}
+  .bfield{font-size:12px;color:#4E6B59;margin-top:6px;line-height:1.65;}
+  .bfield b{color:var(--ink);font-weight:600;}
+  .dup-warn{font-size:11px;color:#B58425;background:#FDF6E8;border:1px solid #F0D9A8;border-radius:8px;padding:5px 9px;margin-top:7px;}
+  .choice-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .choice-row button{font-size:11.5px;padding:5px 10px;border-radius:8px;}
+  .choice-row button.on{background:var(--green);color:#fff;border-color:var(--green);}
+  .choice-row button.on.c-write{background:#2E8B5B;border-color:#2E8B5B;}
+  .choice-row button.on.c-reserve{background:#3A86B8;border-color:#3A86B8;}
+  .choice-row button.on.c-done{background:#8B8B8B;border-color:#8B8B8B;}
+  .choice-row button.on.c-no{background:#B88A8A;border-color:#B88A8A;}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px;}
+  .kpi .k{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;}
+  .kpi .k .n{font-size:18px;font-weight:600;color:var(--green-dark);}
+  .kpi .k .l{font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .data-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px;align-items:center;}
+  .data-row .f{flex:1;min-width:82px;}
+  .data-row .f label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px;}
+  .data-row .f input,.data-row .f select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink);outline:none;}
+  .post-item{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:10px;}
+  .post-item .pt{font-size:13.5px;font-weight:600;margin-bottom:6px;}
+  .post-item .pmetrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+  .post-item .pmetrics span{font-size:11px;background:var(--green-soft);color:var(--green-dark);border-radius:20px;padding:2px 9px;}
+  .tabs{display:flex;gap:7px;margin-bottom:13px;overflow-x:auto;}
+  .tabs button{font-size:12.5px;padding:6px 13px;border-radius:20px;white-space:nowrap;}
+  .tabs button.active{background:var(--green);color:#fff;border-color:var(--green);}
+
+  /* ============ 五状态看板 ============ */
+  .board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:start;}
+  .board-col{background:rgba(223,238,227,.42);border:1px solid #D3E5D8;border-radius:14px;padding:10px;min-height:220px;transition:background .15s;}
+  .board-col.dragover{background:#D8EFE0;border-color:var(--green);}
+  .board-col h4{font-size:13px;font-weight:600;margin-bottom:9px;display:flex;align-items:center;gap:6px;color:var(--green-dark);}
+  .board-col h4 .num{margin-left:auto;font-size:11px;background:#fff;border-radius:20px;padding:1px 8px;color:var(--muted);}
+  .board-col h4 .bullet{width:8px;height:8px;border-radius:50%;flex:none;}
+  .kcard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green-mid);border-radius:10px;padding:10px 11px;margin-bottom:9px;cursor:pointer;}
+  .kcard:hover{box-shadow:0 3px 12px rgba(46,139,91,.12);transform:translateY(-1px);}
+  .kcard.dragging{opacity:.45;}
+  .kcard .kt{font-size:13px;font-weight:600;line-height:1.5;word-break:break-word;}
+  .kcard .kmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+  .kcard .kmeta .badge{font-size:10px;}
+  .kcard .kbrief{font-size:11.5px;color:#4E6B59;margin-top:7px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .kcard .kops{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;}
+  .kcard .kops button{font-size:10.5px;padding:4px 8px;border-radius:7px;}
+  .kcard .kops button.on{background:var(--green);color:#fff;border-color:var(--green);}
+  .s-pending{background:#FDF6E8;border-color:#E8C97A;}
+  .s-next{background:#E7F5EC;border-color:#7CC49B;}
+  .s-reserve{background:#E6F1FB;border-color:#8AB8E0;}
+  .s-published{background:#EDEDF5;border-color:#A9A9C9;}
+  .s-dropped{background:#F7EFEF;border-color:#D4A9A9;}
+  .board-tabs{display:none;}
+  .full-detail .kv{flex-wrap:wrap;gap:4px;}
+  .full-detail .kv .v{max-width:65%;text-align:right;font-weight:400;word-break:break-word;}
+  .undo-bar{position:fixed;bottom:calc(84px + var(--sb));right:16px;z-index:25;background:var(--ink);color:#fff;border-radius:22px;padding:9px 16px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.2);display:none;}
+  .undo-bar.show{display:block;}
+  @media (min-width:900px){.undo-bar{bottom:24px;}}
+  @media (max-width:899px){
+    .board{display:block;}
+    .board-col{display:none;margin-bottom:12px;}
+    .board-col.active{display:block;}
+    .board-tabs{display:flex;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 手机顶部栏 -->
+<div class="top" id="mobileTop">
+  <div class="brand">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 64 64" fill="none"><path d="M32 12c-11 0-19 8-19 19 0 11 8 19 19 19s19-8 19-19c0-11-8-19-19-19Z" fill="#D9F0E1"/><path d="M14 30c0-11 8-18 18-18s18 7 18 18c-4-5-9-7-14-6-3-4-9-4-12-1-4-2-7-1-10 7Z" fill="#3C5344"/><circle cx="32" cy="35" r="15" fill="#FBE0C8"/><circle cx="17" cy="36" r="3" fill="#FBE0C8"/><circle cx="47" cy="36" r="3" fill="#FBE0C8"/><path d="M22 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M34 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="22" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><ellipse cx="42" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><path d="M29 42q3 3 6 0" stroke="#B96250" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M20 58c0-8 5-12 12-12s12 4 12 12" fill="#7CC49B"/></svg>
+    </div>
+    <div><h1>Sasa选题工作台</h1><div class="sub" id="topSub"></div></div>
+  </div>
+</div>
+
+<!-- 宽屏左侧栏 -->
+<aside class="sidebar">
+  <div class="brand" data-go="home">
+    <div class="logo">
+      <svg width="32" height="32" viewBox="0 0 64 64" fill="none"><path d="M32 12c-11 0-19 8-19 19 0 11 8 19 19 19s19-8 19-19c0-11-8-19-19-19Z" fill="#D9F0E1"/><path d="M14 30c0-11 8-18 18-18s18 7 18 18c-4-5-9-7-14-6-3-4-9-4-12-1-4-2-7-1-10 7Z" fill="#3C5344"/><circle cx="32" cy="35" r="15" fill="#FBE0C8"/><circle cx="17" cy="36" r="3" fill="#FBE0C8"/><circle cx="47" cy="36" r="3" fill="#FBE0C8"/><path d="M22 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M34 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="22" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><ellipse cx="42" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><path d="M29 42q3 3 6 0" stroke="#B96250" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M20 58c0-8 5-12 12-12s12 4 12 12" fill="#7CC49B"/></svg>
+    </div>
+    <div><h1>Sasa选题工作台</h1><div class="en">Creation Workspace</div></div>
+  </div>
+  <div class="pmini" id="pmini"></div>
+  <nav class="nav">
+    <div class="ngroup"><button class="nhead">灵感库 <span class="chev">▾</span></button>
+      <div class="nitems">
+        <button class="nitem active" data-go="topics"><span class="dot"></span>选题库存<span class="cnt" id="sideCnt">14</span></button>
+        <button class="nitem" data-go="notes"><span class="dot"></span>素材速记</button>
+      </div>
+    </div>
+    <div class="ngroup"><button class="nhead">每周流程 <span class="chev">▾</span></button>
+      <div class="nitems">
+        <button class="nitem" data-go="brief"><span class="dot"></span>选题看板</button>
+        <button class="nitem" data-go="handoff"><span class="dot"></span>协作文件</button>
+        <button class="nitem" data-go="data"><span class="dot"></span>数据反馈</button>
+      </div>
+    </div>
+    <div class="ngroup"><button class="nhead">规划与检查 <span class="chev">▾</span></button>
+      <div class="nitems">
+        <button class="nitem" data-go="schedule"><span class="dot"></span>排期视图</button>
+        <button class="nitem" data-go="qcheck"><span class="dot"></span>防炒冷饭三问</button>
+      </div>
+    </div>
+    <div class="ngroup"><button class="nhead">我的工作台 <span class="chev">▾</span></button>
+      <div class="nitems">
+        <button class="nitem" data-go="me"><span class="dot"></span>我的</button>
+        <button class="nitem" data-go="settings"><span class="dot"></span>定位与红线</button>
+        <button class="nitem" data-go="backup"><span class="dot"></span>数据备份</button>
+        <button class="nitem" data-go="doc"><span class="dot"></span>使用说明</button>
+      </div>
+    </div>
+  </nav>
+  <div class="sfoot">慢慢来，比较快</div>
+</aside>
+
+<main class="main" id="main">
+
+  <!-- 首页 -->
+  <section class="page active" id="page-home">
+    <div class="greet">
+      <div class="txt"><h2>嗨，Sasa 👋</h2><p>慢慢来，比较快。坚持更新的每一天，都算数。</p></div>
+      <div class="boy"><svg width="52" height="52" viewBox="0 0 64 64" fill="none"><path d="M32 12c-11 0-19 8-19 19 0 11 8 19 19 19s19-8 19-19c0-11-8-19-19-19Z" fill="#D9F0E1"/><path d="M14 30c0-11 8-18 18-18s18 7 18 18c-4-5-9-7-14-6-3-4-9-4-12-1-4-2-7-1-10 7Z" fill="#3C5344"/><circle cx="32" cy="35" r="15" fill="#FBE0C8"/><circle cx="17" cy="36" r="3" fill="#FBE0C8"/><circle cx="47" cy="36" r="3" fill="#FBE0C8"/><path d="M22 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M34 34q4-4 8 0" stroke="#33453A" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="22" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><ellipse cx="42" cy="40" rx="3.6" ry="2" fill="#F2AEBE"/><path d="M29 42q3 3 6 0" stroke="#B96250" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M20 58c0-8 5-12 12-12s12 4 12 12" fill="#7CC49B"/></svg></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="grid2">
+      <div class="card" id="homePending" style="cursor:pointer;border-color:#E8C97A;background:linear-gradient(120deg,#FDF6E8,#FFFDF6)">
+        <h3>🗳️ 最新待筛选 <span class="more" id="homePendingMore">去筛选 ›</span></h3>
+        <div id="homePendingList"></div>
+      </div>
+      <div class="card" id="homeNext" style="cursor:pointer;border-color:#A7DCBB;background:linear-gradient(120deg,#E7F5EC,#F6FCF8)">
+        <h3>📅 下周已确定 <span class="more" id="homeNextMore">去看板 ›</span></h3>
+        <div id="homeNextList"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>今日待办 <span class="more" id="todoCount"></span></h3><div id="todoList"></div>
+        <div class="addrow"><input id="todoInput" placeholder="今天要做的一件小事…"><button class="primary" id="btnAddTodo">添加</button></div></div>
+      <div class="card"><h3>本周焦点 <span class="more" id="weekTag"></span></h3><div id="homeWeek"></div></div>
+    </div>
+    <div class="card"><h3>已写 <span class="more">每写完一篇，就亮一颗星</span></h3><div class="written-list" id="writtenList"></div></div>
+  </section>
+
+  <!-- 选题 -->
+  <section class="page" id="page-topics">
+    <div class="filters">
+      <select id="fGroup"><option value="">全部分组</option><option>育儿组</option><option>英语启蒙组</option><option>跨领域组</option></select>
+      <select id="fFit"><option value="">全部阶段</option><option value="fit">适合当前</option><option value="check">需核实</option><option value="unfit">不适合</option></select>
+      <select id="fStatus"><option value="">全部状态</option><option>待写</option><option>有框架</option><option>有初稿</option><option>已发</option></select>
+    </div>
+    <div id="topicList"></div>
+  </section>
+
+  <!-- 素材 -->
+  <section class="page" id="page-notes">
+    <div class="card"><h3>记一条素材</h3>
+      <div class="field"><textarea id="noteText" placeholder="生活里的小细节，一句话记下来…"></textarea></div>
+      <div class="field"><input class="txt" id="noteInsight" placeholder="我的看法 / 角度（选填）"></div>
+      <button class="primary" id="btnAddNote">存进素材库</button>
+    </div>
+    <div id="noteList"></div>
+  </section>
+
+  <!-- 排期 -->
+  <section class="page" id="page-schedule"><div class="card"><h3>排期视图 <span class="more">标红为本周</span></h3><div id="scheduleList"></div></div></section>
+
+  <!-- 三问 -->
+  <section class="page" id="page-qcheck"><div class="card"><h3>防炒冷饭三问 <span class="more">三问都绿了才写</span></h3><div id="qcheckList"></div></div></section>
+
+  <!-- 我的 -->
+  <section class="page" id="page-me">
+    <div class="card"><h3>我的坐标</h3>
+      <div class="kv"><span class="k">孩子年龄</span><span class="v" id="meAge">2岁8个月</span></div>
+      <div class="kv"><span class="k">公众号定位</span><span class="v" id="meNiche">育儿 + 英语启蒙</span></div>
+    </div>
+    <div class="card">
+      <div class="entry" data-go="brief"><span>🗳️ 选题看板</span><span class="ar">›</span></div>
+      <div class="entry" data-go="handoff"><span>📄 协作文件（给 AI）</span><span class="ar">›</span></div>
+      <div class="entry" data-go="data"><span>📊 数据反馈</span><span class="ar">›</span></div>
+      <div class="entry" data-go="push"><span>📬 本周推送 · 粘贴导入</span><span class="ar">›</span></div>
+      <div class="entry" data-go="settings"><span>🌱 定位与红线</span><span class="ar">›</span></div>
+      <div class="entry" data-go="schedule"><span>📅 排期视图</span><span class="ar">›</span></div>
+      <div class="entry" data-go="backup"><span>💾 数据备份</span><span class="ar">›</span></div>
+      <div class="entry" data-go="doc"><span>📖 使用说明</span><span class="ar">›</span></div>
+    </div>
+    <div class="card"><h3>添加到桌面</h3><p class="tip">手机浏览器菜单 → 「添加到主屏幕」，即可像 App 一样全屏打开，隐藏地址栏。数据只存本机，不上传，记得定期导出备份。</p></div>
+  </section>
+
+  <!-- 本周推送 -->
+  <section class="page" id="page-push">
+    <div class="card"><h3>本周推送 · 粘贴导入</h3>
+      <p class="tip">每周一会自动把选题包发到你邮箱。收到后全选复制，贴到下面，点「导入」，新选题就会进到「选题库存」里。已存在的标题会自动跳过，不会重复。</p>
+    </div>
+    <div class="card">
+      <div class="field"><textarea id="pushInput" style="min-height:180px" placeholder="把邮件里的选题包整段粘贴到这里…"></textarea></div>
+      <div class="addrow"><button class="primary" id="btnPushImport">导入选题</button><button id="btnPushClear">清空</button></div>
+      <p class="tip" id="pushMsg" style="margin-top:10px"></p>
+    </div>
+    <div class="card"><h3>推送格式说明</h3><p class="tip">每条选题以「---」分隔，字段写成「标题：/ 分组：/ 角度：/ 来源：/ 阶段：」。例：<br>标题：孩子说"我不会"时我生气了<br>分组：育儿组<br>角度：那三个字是我教的<br>来源：用户真实经历<br>阶段：fit<br>---</p></div>
+  </section>
+
+  <!-- 五状态看板 -->
+  <section class="page" id="page-brief">
+    <div class="card"><h3>选题看板 <span class="more" id="briefWeekTag"></span></h3>
+      <p class="tip">五状态看板：待筛选 → 下周确定（周二/三/四）→ 选题储备 → 已发布 / 已放弃。点卡片看全文与原始链接；宽屏可拖拽卡片换状态。所有操作自动保存、可撤销。</p>
+      <div class="tabs" id="boardTabs"></div>
+      <div class="filters">
+        <select id="bGroup"><option value="">全部栏目</option><option>周二·育儿难题指南</option><option>周三·轻松有趣育儿观察</option><option>周四·英语启蒙·妈妈成长</option></select>
+        <select id="bWeek"><option value="">全部周次</option></select>
+        <input class="txt" id="bSearch" placeholder="🔍 搜索历史选题…" style="flex:1;min-width:140px;border-radius:20px;padding:7px 13px">
+      </div>
+      <div class="addrow" style="flex-wrap:wrap;margin-top:8px">
+        <button id="btnBriefImport">📥 粘贴选题包导入</button>
+        <button id="btnAutoCheck" title="检查云端数据源">🔄 检查更新</button>
+      </div>
+      <div id="briefImportBox" style="display:none;margin-top:12px">
+        <div class="field"><textarea id="briefInput" style="min-height:150px" placeholder="把选题简报整段粘贴到这里…"></textarea></div>
+        <div class="addrow"><button class="primary" id="btnBriefDoImport">导入为待筛选</button><button id="btnBriefCancel">取消</button></div>
+        <p class="tip" id="briefMsg" style="margin-top:8px"></p>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="card" style="margin-top:13px"><h3>操作历史 <span class="more">最近 30 条</span></h3><div id="decisionLog"></div></div>
+  </section>
+
+  <!-- 协作文件 -->
+  <section class="page" id="page-handoff">
+    <div class="card"><h3>协作文件 · 供其他 AI 使用</h3>
+      <p class="tip">只导出你点了「本周想写」的候选，含推荐理由、背景、真实来源、已有素材、尚缺信息；若有数据反馈，会附上近期表现与重复提示。暂不自动生成正文。</p>
+      <div class="addrow" style="flex-wrap:wrap;margin-top:10px">
+        <button class="primary" id="btnGenHandoff">生成协作 MD</button>
+        <button id="btnPreviewHandoff">预览</button>
+      </div>
+      <p class="tip" id="handoffMsg" style="margin-top:10px"></p>
+    </div>
+    <div id="handoffPreview"></div>
+  </section>
+
+  <!-- 数据反馈 -->
+  <section class="page" id="page-data">
+    <div class="card"><h3>数据反馈 <span class="more">后台取不到的留空，不编造</span></h3>
+      <p class="tip">记录每篇真实表现，后续选题会结合历史表现调整。所有字段都可留空，只填你确实知道的。</p>
+      <div class="data-row">
+        <div class="f"><label>文章标题</label><input id="dTitle" placeholder="必填"></div>
+        <div class="f" style="flex:0 0 130px"><label>发布时间</label><input id="dDate" type="date"></div>
+      </div>
+      <div class="data-row">
+        <div class="f"><label>内容类型</label><select id="dType"><option value="">选填</option><option>育儿难题指南</option><option>育儿观察</option><option>英语启蒙</option><option>阅读实践</option><option>AI工具</option><option>妈妈成长</option><option>其他</option></select></div>
+        <div class="f"><label>阅读人数</label><input id="dReads" type="number" min="0" placeholder="留空"></div>
+        <div class="f"><label>分享人数</label><input id="dShares" type="number" min="0" placeholder="留空"></div>
+        <div class="f"><label>收藏人数</label><input id="dFavs" type="number" min="0" placeholder="留空"></div>
+      </div>
+      <div class="data-row">
+        <div class="f"><label>单篇新增关注</label><input id="dFollows" type="number" min="0" placeholder="留空"></div>
+        <div class="f"><label>阅读完成率(%)</label><input id="dFinish" type="number" min="0" max="100" placeholder="留空"></div>
+        <div class="f"><label>阅读来源</label><input id="dSource" placeholder="如 公众号推荐/朋友圈"></div>
+        <div class="f"><label>创作耗时(小时)</label><input id="dHours" type="number" min="0" step="0.5" placeholder="留空"></div>
+      </div>
+      <div class="addrow"><button class="primary" id="btnAddPost">保存这篇数据</button></div>
+    </div>
+    <div id="postList"></div>
+  </section>
+
+  <!-- 定位 -->
+  <section class="page" id="page-settings">
+    <div class="card"><h3>我的坐标 <span class="more" id="btnEditProfile" style="cursor:pointer">编辑</span></h3>
+      <div class="kv"><span class="k">孩子年龄</span><span class="v" id="setAge"></span></div>
+      <div class="kv"><span class="k">公众号定位</span><span class="v" id="setNiche"></span></div>
+      <div class="callout warn"><strong>阶段适配是硬约束。</strong>不符合现阶段育儿状态的标题，写得再漂亮也会伤真实人设——标「不符合当前阶段」的，默认不写。</div>
+    </div>
+    <div class="card"><h3>写作红线</h3><p class="tip">• 不加育儿理论，力量全在真实细节里<br>• 敢承认自己错了的段落要诚实，不美化<br>• 结尾别喊口号，落在具体物象上<br>• 写成情感故事/真实反思，不写成育儿干货<br>• 只用真实经历，缺素材就直说，不硬编</p></div>
+  </section>
+
+  <!-- 备份 -->
+  <section class="page" id="page-backup">
+    <div class="card"><h3>备份与恢复</h3><p class="tip">数据存在本机浏览器，清理数据会丢。定期导出 JSON 备份，换设备用导入恢复。</p>
+      <div class="addrow" style="flex-wrap:wrap">
+        <button class="primary" id="btnExport">导出备份</button>
+        <button id="btnImport">导入备份</button>
+        <button class="danger" id="btnReset">恢复初始</button>
+      </div>
+      <input type="file" id="fileInput" accept="application/json" style="display:none">
+    </div>
+  </section>
+
+  <!-- 说明 -->
+  <section class="page" id="page-doc">
+    <div class="card"><h3>怎么用</h3>
+      <p class="tip">
+        <strong>核心原则：</strong>选题增量来自微信公众号 / 小红书 / 抖音三大来源（辅以微博、小宇宙播客），严格卡孩子 2 岁 8 个月阶段，不从旧文里推。<br><br>
+        <strong>首页</strong>看待办和已写；<strong>选题</strong>是带角度框架的 14 条，彩色卡片方便区分，点编辑改角度/颜色/状态；<strong>素材</strong>随手记生活细节；<strong>我的</strong>里有排期、三问、备份等入口。<br><br>
+        <strong>角度里的"需补"</strong>要你填真实细节——AI 不编造你的经历。阶段适配是 AI 按 2 岁 8 个月做的初判，你核对。<br><br>
+        <strong>防炒冷饭三问：</strong>①核心问题以前写过吗？②读者能得到新东西吗？③把标题里的数字换掉还雷同吗？
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<!-- 底部 Tab（手机） -->
+<nav class="tabbar">
+  <button class="active" data-go="home"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21H3V10.5Z"/></svg><span>首页</span></button>
+  <button data-go="brief"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg><span>看板</span></button>
+  <button data-go="notes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>素材</span></button>
+  <button data-go="me"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>我的</span></button>
+</nav>
+
+<div class="sheet-mask" id="sheetMask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<button class="undo-bar" id="undoBar" onclick="window._undo&&window._undo()">↩ 撤销上一步</button>
+
+<script src="app.js"></script>
+</body>
+</html>
